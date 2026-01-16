@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoEntity Services Monitor - SAC VEDAS</title>
+    <link rel="stylesheet" href="/geoentity_monitoring/static/css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="background-animation">
+        <div class="circle circle-1"></div>
+        <div class="circle circle-2"></div>
+        <div class="circle circle-3"></div>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <div class="header-content">
+                <div class="title-section">
+                    <div class="logo">🛰️</div>
+                    <div>
+                        <h1>GeoEntity Services Monitor</h1>
+                        <p>Real-time monitoring of SAC VEDAS GeoEntity API endpoints</p>
+                    </div>
+                </div>
+                <div class="controls">
+                    <button class="btn btn-primary" onclick="runCheck()">
+                        <span class="btn-icon">🔄</span>
+                        <span>Run Check Now</span>
+                    </button>
+                    <div class="auto-refresh">
+                        <label class="switch">
+                            <input type="checkbox" id="autoRefresh" onchange="toggleAutoRefresh()">
+                            <span class="slider"></span>
+                        </label>
+                        <span class="refresh-label">Auto-refresh</span>
+                        <select id="refreshInterval">
+                            <option value="30">30s</option>
+                            <option value="60" selected>1 min</option>
+                            <option value="300">5 min</option>
+                            <option value="600">10 min</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-navigation">
+            <button class="tab-btn active" onclick="switchTab('basic')">
+                <span>📊</span> Basic Monitoring
+            </button>
+            <button class="tab-btn" onclick="switchTab('filter')">
+                <span>🔍</span> Filter Checking
+                <span class="badge-small" id="filterCheckBadge" style="display:none;">Running</span>
+            </button>
+        </div>
+
+        <div id="basicTab" class="tab-content active">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">📊</div>
+                    <div class="stat-content">
+                        <div class="stat-value" id="totalEndpoints">-</div>
+                        <div class="stat-label">Total Endpoints</div>
+                    </div>
+                </div>
+                <div class="stat-card stat-success">
+                    <div class="stat-icon">✓</div>
+                    <div class="stat-content">
+                        <div class="stat-value" id="successCount">-</div>
+                        <div class="stat-label">Success</div>
+                    </div>
+                </div>
+                <div class="stat-card stat-error">
+                    <div class="stat-icon">✗</div>
+                    <div class="stat-content">
+                        <div class="stat-value" id="failedCount">-</div>
+                        <div class="stat-label">Failed</div>
+                    </div>
+                </div>
+                <div class="stat-card stat-rate">
+                    <div class="stat-icon">📈</div>
+                    <div class="stat-content">
+                        <div class="stat-value" id="successRate">-</div>
+                        <div class="stat-label">Success Rate</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">⚡</div>
+                    <div class="stat-content">
+                        <div class="stat-value" id="avgResponse">-</div>
+                        <div class="stat-label">Avg Response (ms)</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="main-status">
+                <div class="section-header">
+                    <h2>
+                        <span class="status-indicator loading" id="mainStatus"></span>
+                        Main API Endpoint Status
+                    </h2>
+                </div>
+                <div id="mainApiStatus" class="api-status-content">
+                    <p class="placeholder-text">Click "Run Check Now" to start monitoring</p>
+                </div>
+            </div>
+
+            <div class="main-status">
+                <div class="section-header">
+                    <h2>GeoEntity Endpoints</h2>
+                </div>
+                <div class="filter-controls">
+                    <div class="search-box">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" id="searchBox" placeholder="Search by name, category, or project..." onkeyup="filterEndpoints()">
+                    </div>
+                    <div class="filter-buttons">
+                        <button class="filter-btn active" data-filter="all" onclick="setFilter('all')">
+                            <span>All</span>
+                        </button>
+                        <button class="filter-btn" data-filter="success" onclick="setFilter('success')">
+                            <span>✓ Success</span>
+                        </button>
+                        <button class="filter-btn" data-filter="error" onclick="setFilter('error')">
+                            <span>✗ Failed</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="endpoints-grid" id="endpointsGrid">
+                    <p class="placeholder-text">Waiting for data...</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="filterTab" class="tab-content">
+            <div class="main-status">
+                <div class="section-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+                    <div>
+                        <h2>🔍 Detailed Filter Checking</h2>
+                        <p style="color: #718096; font-size: 14px; margin-top: 8px;">
+                            Check each geoentity with prefix parameter or bbox for specific sources
+                        </p>
+                        <p style="color: #718096; font-size: 13px; margin-top: 4px;" id="lastDailyCheck">
+                            Last auto-check: Loading...
+                        </p>
+                    </div>
+                    <button class="btn btn-primary" onclick="runAllFilterChecks()" id="runAllBtn">
+                        <span>🚀</span> Run All Sources
+                    </button>
+                </div>
+
+                <div id="filterCheckStatus" class="filter-status-box" style="display:none;">
+                    <div class="progress-container">
+                        <div class="progress-info">
+                            <span id="filterStatusText">Initializing...</span>
+                            <span id="filterProgress">0/0</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="filterProgressBar"></div>
+                        </div>
+                        <div class="current-check" id="currentCheckInfo"></div>
+                    </div>
+                </div>
+
+                <div id="filterSummaryGrid" class="stats-grid" style="margin-top: 20px;">
+                    <p class="placeholder-text">Loading summary...</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="last-updated" id="lastUpdated">
+            <span class="update-icon">🕐</span>
+            <span id="lastUpdateText">Not checked yet</span>
+        </div>
+    </div>
+
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-content">
+            <div class="spinner"></div>
+            <p>Checking endpoints...</p>
+        </div>
+    </div>
+
+    <div id="detailModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Source Details</h3>
+                <button class="btn-close" onclick="closeDetailModal()">✕</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                Loading...
+            </div>
+            <div class="modal-footer">
+                <div id="paginationControls"></div>
+                <button class="btn btn-secondary" onclick="closeDetailModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/geoentity_monitoring/static/js/dashboard.js"></script>
+</body>
+</html>
